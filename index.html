@@ -1,24 +1,333 @@
-<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Color Palette — Revnik9z</title>
-<style>body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px}main{max-width:640px;width:100%;text-align:center}h1{margin-bottom:4px}.sub{color:#9da7b3}.palette{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:24px 0}.color{flex:1;min-width:100px;height:160px;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding:12px;cursor:pointer;font-family:monospace;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);border:1px solid #30363d}button{background:#238636;color:#fff;border:0;border-radius:8px;padding:12px 24px;font-size:16px;margin:6px;cursor:pointer}#msg{color:#3fb950;min-height:20px}a{color:#58a6ff;text-decoration:none}footer{margin-top:32px;color:#9da7b3;font-size:14px}</style>
-</head><body><main>
-<h1>🎨 Color Palette</h1><p class="sub">Gere 5 cores aleatórias. Clique em uma cor para copiar o HEX.</p>
-<div class="palette" id="palette"></div>
-<button onclick="generate()">Gerar nova paleta</button>
-<p id="msg">Clique em uma cor para copiar.</p>
-</main><footer><a href="https://github.com/Revnik9z">Revnik9z</a></footer>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Palette Generator — Revnik9z</title>
+<meta name="description" content="Generate beautiful 5-color palettes. Lock the colors you love, click any color to copy its hex, and export the palette as CSS variables.">
+<style>
+  :root{
+    --bg:#0f0f1a; --surface:#171728; --surface-2:#1e1e33; --border:#2a2a45;
+    --text:#f1f1f8; --muted:#9a9ab5; --accent:#8b5cf6; --accent-2:#a78bfa;
+    --radius:16px; --shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; line-height:1.55;
+  }
+  header{
+    background:linear-gradient(135deg,#7c3aed 0%,#8b5cf6 45%,#6d28d9 100%);
+    padding:2.6rem 1.25rem 2.2rem; text-align:center;
+  }
+  header h1{font-size:clamp(1.7rem,5vw,2.5rem);font-weight:800;letter-spacing:-.5px}
+  header p{color:#e9e4ff;opacity:.92;max-width:600px;margin:.5rem auto 0;font-size:1.02rem}
+  main{max-width:960px;margin:0 auto;padding:2rem 1.25rem 3rem}
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:1.6rem; box-shadow:var(--shadow);
+  }
+  .card h2{font-size:1.15rem;margin-bottom:1.1rem;display:flex;align-items:center;gap:.5rem}
+  .card h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .palette{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem}
+  @media(max-width:640px){.palette{grid-template-columns:repeat(2,1fr)}.swatch:last-child{grid-column:1 / -1}}
+  .swatch{
+    border-radius:14px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.12);
+    transition:transform .18s,box-shadow .18s;position:relative;
+  }
+  .swatch:hover{transform:translateY(-4px);box-shadow:0 12px 26px rgba(0,0,0,.5)}
+  .swatch .color-block{height:120px;position:relative}
+  .swatch .lock-btn{
+    position:absolute;top:.55rem;right:.55rem;width:36px;height:36px;border-radius:50%;
+    border:none;cursor:pointer;font-size:1.05rem;line-height:1;
+    background:rgba(0,0,0,.45);color:#fff;backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;transition:transform .15s,background .2s;
+  }
+  .swatch .lock-btn:hover{transform:scale(1.12);background:rgba(0,0,0,.65)}
+  .swatch.locked .lock-btn{background:var(--accent);box-shadow:0 0 0 2px rgba(255,255,255,.55)}
+  .swatch .info{padding:.75rem .8rem .85rem;background:var(--surface-2)}
+  .swatch .hex{font-family:'SF Mono',Consolas,Menlo,monospace;font-weight:700;font-size:1rem;letter-spacing:.03em}
+  .swatch .name{font-size:.85rem;color:var(--muted);margin-top:.15rem}
+  .swatch .rgb{font-size:.78rem;color:var(--muted);font-family:'SF Mono',Consolas,Menlo,monospace;margin-top:.1rem}
+  .swatch .copy-hint{font-size:.72rem;color:var(--accent-2);margin-top:.35rem;font-weight:600;opacity:0;transition:opacity .2s}
+  .swatch:hover .copy-hint{opacity:1}
+  .actions{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1.4rem}
+  .btn{
+    flex:1;min-width:180px;padding:.9rem 1rem;border:none;border-radius:12px;cursor:pointer;
+    background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff;font-size:1.02rem;font-weight:700;
+    font-family:inherit;transition:transform .15s,filter .2s;box-shadow:0 6px 20px rgba(139,92,246,.4);
+  }
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .btn.secondary{background:var(--surface-2);border:1px solid var(--border);box-shadow:none;color:var(--text)}
+  .btn.secondary:hover{border-color:var(--accent)}
+  .hint{font-size:.88rem;color:var(--muted);margin-top:1rem}
+  .hint kbd{
+    background:var(--surface-2);border:1px solid var(--border);border-radius:6px;
+    padding:.1rem .45rem;font-family:inherit;font-size:.82rem;color:var(--text);
+  }
+  .export-box{margin-top:1.4rem;display:none}
+  .export-box.open{display:block}
+  .export-box label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:.45rem;text-transform:uppercase;letter-spacing:.06em}
+  .export-box pre{
+    background:var(--surface-2);border:1px solid var(--border);border-radius:12px;
+    padding:1rem;font-family:'SF Mono',Consolas,Menlo,monospace;font-size:.88rem;
+    color:var(--accent-2);white-space:pre-wrap;word-break:break-all;overflow-x:auto;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
+    background:#1e1e33;border:1px solid var(--accent);color:var(--text);padding:.7rem 1.2rem;
+    border-radius:999px;font-size:.92rem;box-shadow:var(--shadow);opacity:0;transition:all .3s;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:0 1rem 2rem}
+  footer a{color:var(--accent-2);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header>
+  <h1>Color Palette Generator</h1>
+  <p>Generate a beautiful 5-color palette. Lock the colors you love, click any color to copy its hex, and export the whole palette as CSS variables.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Your palette</h2>
+    <div class="palette" id="palette" aria-live="polite"></div>
+
+    <div class="actions">
+      <button class="btn" id="generateBtn" type="button">⟳ Regenerate palette</button>
+      <button class="btn secondary" id="exportBtn" type="button">Export as CSS variables</button>
+    </div>
+
+    <div class="export-box" id="exportBox">
+      <label for="cssOutput">CSS variables — click “Copy CSS” to use them in your project</label>
+      <pre id="cssOutput"></pre>
+      <div class="actions" style="margin-top:.8rem">
+        <button class="btn" id="copyCssBtn" type="button">Copy CSS</button>
+      </div>
+    </div>
+
+    <p class="hint">
+      Click a color to copy its HEX code. Click the lock icon to keep a color when you regenerate.
+      Press <kbd>Space</kbd> to generate a new palette.
+    </p>
+  </section>
+</main>
+
+<footer>
+  Built by <a href="https://github.com/Revnik9z" target="_blank" rel="noopener">Diones · Revnik9z</a>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
 <script>
-function randomHex(){return '#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0').toUpperCase()}
-function generate(){
- const pal=document.getElementById('palette');pal.innerHTML='';
- for(let i=0;i<5;i++){
-  const hex=randomHex();
-  const d=document.createElement('div');d.className='color';d.style.background=hex;d.textContent=hex;
-  d.onclick=async()=>{try{await navigator.clipboard.writeText(hex);document.getElementById('msg').textContent=hex+' copiado! ✅'}catch(e){document.getElementById('msg').textContent=hex}};
-  pal.appendChild(d);
- }
- document.getElementById('msg').textContent='Paleta gerada! Clique em uma cor para copiar.';
-}
-generate();
-</script></body></html>
+(function () {
+  'use strict';
+
+  var PALETTE_SIZE = 5;
+
+  // Reference colors used to approximate a human-readable name for any hex.
+  var NAMED_COLORS = [
+    { name: 'Black',       rgb: [0, 0, 0] },
+    { name: 'White',       rgb: [255, 255, 255] },
+    { name: 'Gray',        rgb: [128, 128, 128] },
+    { name: 'Red',         rgb: [220, 38, 38] },
+    { name: 'Crimson',     rgb: [190, 24, 93] },
+    { name: 'Pink',        rgb: [236, 72, 153] },
+    { name: 'Orange',      rgb: [234, 88, 12] },
+    { name: 'Amber',       rgb: [245, 158, 11] },
+    { name: 'Yellow',      rgb: [250, 204, 21] },
+    { name: 'Lime',        rgb: [132, 204, 22] },
+    { name: 'Green',       rgb: [22, 163, 74] },
+    { name: 'Emerald',     rgb: [5, 150, 105] },
+    { name: 'Teal',        rgb: [13, 148, 136] },
+    { name: 'Cyan',        rgb: [6, 182, 212] },
+    { name: 'Sky Blue',    rgb: [2, 132, 199] },
+    { name: 'Blue',        rgb: [37, 99, 235] },
+    { name: 'Indigo',      rgb: [79, 70, 229] },
+    { name: 'Violet',      rgb: [139, 92, 246] },
+    { name: 'Purple',      rgb: [147, 51, 234] },
+    { name: 'Brown',       rgb: [120, 53, 15] },
+    { name: 'Beige',       rgb: [214, 196, 164] },
+    { name: 'Navy',        rgb: [30, 41, 59] },
+    { name: 'Charcoal',    rgb: [51, 65, 85] },
+    { name: 'Coral',       rgb: [248, 113, 113] },
+    { name: 'Lavender',    rgb: [196, 181, 253] },
+    { name: 'Mint',        rgb: [167, 243, 208] },
+    { name: 'Peach',       rgb: [253, 186, 116] },
+    { name: 'Gold',        rgb: [202, 138, 4] },
+    { name: 'Rose',        rgb: [251, 113, 133] },
+    { name: 'Slate',       rgb: [100, 116, 139] }
+  ];
+
+  var paletteEl = document.getElementById('palette');
+  var generateBtn = document.getElementById('generateBtn');
+  var exportBtn = document.getElementById('exportBtn');
+  var exportBox = document.getElementById('exportBox');
+  var cssOutput = document.getElementById('cssOutput');
+  var copyCssBtn = document.getElementById('copyCssBtn');
+  var toast = document.getElementById('toast');
+
+  // Single source of truth: one object per slot, lock state lives here.
+  var palette = [];
+  for (var i = 0; i < PALETTE_SIZE; i++) {
+    palette.push({ hex: randomHex(), locked: false });
+  }
+  var toastTimer = null;
+
+  function randomHex() {
+    return '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0').toUpperCase();
+  }
+
+  function hexToRgb(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function rgbString(hex) {
+    var rgb = hexToRgb(hex);
+    return 'rgb(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ')';
+  }
+
+  function nearestColorName(hex) {
+    var rgb = hexToRgb(hex);
+    var best = NAMED_COLORS[0];
+    var bestDist = Infinity;
+    NAMED_COLORS.forEach(function (c) {
+      var dr = rgb[0] - c.rgb[0];
+      var dg = rgb[1] - c.rgb[1];
+      var db = rgb[2] - c.rgb[2];
+      var dist = dr * dr + dg * dg + db * db;
+      if (dist < bestDist) { bestDist = dist; best = c; }
+    });
+    return best.name;
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+
+  function copyText(text, successMessage) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) { showToast(successMessage); }
+      else { showToast('Copy failed — select the text manually.'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(successMessage);
+      }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function render() {
+    paletteEl.innerHTML = '';
+    palette.forEach(function (slot, index) {
+      var card = document.createElement('article');
+      card.className = 'swatch' + (slot.locked ? ' locked' : '');
+      card.title = 'Click to copy ' + slot.hex;
+
+      var block = document.createElement('div');
+      block.className = 'color-block';
+      block.style.background = slot.hex;
+
+      var lockBtn = document.createElement('button');
+      lockBtn.type = 'button';
+      lockBtn.className = 'lock-btn';
+      lockBtn.textContent = slot.locked ? '🔒' : '🔓';
+      lockBtn.title = slot.locked ? 'Unlock this color' : 'Lock this color';
+      lockBtn.setAttribute('aria-label', (slot.locked ? 'Unlock ' : 'Lock ') + slot.hex);
+      lockBtn.setAttribute('aria-pressed', slot.locked ? 'true' : 'false');
+      lockBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        palette[index].locked = !palette[index].locked;
+        render();
+        showToast(palette[index].locked ? slot.hex + ' locked.' : slot.hex + ' unlocked.');
+      });
+      block.appendChild(lockBtn);
+
+      var info = document.createElement('div');
+      info.className = 'info';
+      var hexEl = document.createElement('div');
+      hexEl.className = 'hex';
+      hexEl.textContent = slot.hex;
+      var nameEl = document.createElement('div');
+      nameEl.className = 'name';
+      nameEl.textContent = nearestColorName(slot.hex);
+      var rgbEl = document.createElement('div');
+      rgbEl.className = 'rgb';
+      rgbEl.textContent = rgbString(slot.hex);
+      var hintEl = document.createElement('div');
+      hintEl.className = 'copy-hint';
+      hintEl.textContent = 'Click to copy HEX';
+      info.appendChild(hexEl);
+      info.appendChild(nameEl);
+      info.appendChild(rgbEl);
+      info.appendChild(hintEl);
+
+      card.appendChild(block);
+      card.appendChild(info);
+
+      card.addEventListener('click', function () {
+        copyText(slot.hex, slot.hex + ' copied to clipboard!');
+      });
+
+      paletteEl.appendChild(card);
+    });
+  }
+
+  function generate() {
+    // Regenerate ONLY unlocked slots — locked colors are preserved exactly.
+    palette.forEach(function (slot) {
+      if (!slot.locked) slot.hex = randomHex();
+    });
+    render();
+    if (exportBox.classList.contains('open')) buildCssExport();
+  }
+
+  function buildCssExport() {
+    var lines = [':root {'];
+    palette.forEach(function (slot, index) {
+      lines.push('  --color-' + (index + 1) + ': ' + slot.hex + ';  /* ' + nearestColorName(slot.hex) + ' */');
+    });
+    lines.push('}');
+    cssOutput.textContent = lines.join('\n');
+    exportBox.classList.add('open');
+  }
+
+  generateBtn.addEventListener('click', generate);
+  exportBtn.addEventListener('click', function () {
+    buildCssExport();
+    exportBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  copyCssBtn.addEventListener('click', function () {
+    copyText(cssOutput.textContent, 'CSS variables copied to clipboard!');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (e.code === 'Space' && tag !== 'input' && tag !== 'textarea' && tag !== 'button') {
+      e.preventDefault();
+      generate();
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
