@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Palette — Revnik9z</title>
+<style>body{margin:0;font-family:system-ui,Arial,sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px}main{max-width:640px;width:100%;text-align:center}h1{margin-bottom:4px}.sub{color:#9da7b3}.palette{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:24px 0}.color{flex:1;min-width:100px;height:160px;border-radius:12px;display:flex;align-items:flex-end;justify-content:center;padding:12px;cursor:pointer;font-family:monospace;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);border:1px solid #30363d}button{background:#238636;color:#fff;border:0;border-radius:8px;padding:12px 24px;font-size:16px;margin:6px;cursor:pointer}#msg{color:#3fb950;min-height:20px}a{color:#58a6ff;text-decoration:none}footer{margin-top:32px;color:#9da7b3;font-size:14px}</style>
+</head><body><main>
+<h1>🎨 Color Palette</h1><p class="sub">Gere 5 cores aleatórias. Clique em uma cor para copiar o HEX.</p>
+<div class="palette" id="palette"></div>
+<button onclick="generate()">Gerar nova paleta</button>
+<p id="msg">Clique em uma cor para copiar.</p>
+</main><footer><a href="https://github.com/Revnik9z">Revnik9z</a></footer>
+<script>
+function randomHex(){return '#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0').toUpperCase()}
+function generate(){
+ const pal=document.getElementById('palette');pal.innerHTML='';
+ for(let i=0;i<5;i++){
+  const hex=randomHex();
+  const d=document.createElement('div');d.className='color';d.style.background=hex;d.textContent=hex;
+  d.onclick=async()=>{try{await navigator.clipboard.writeText(hex);document.getElementById('msg').textContent=hex+' copiado! ✅'}catch(e){document.getElementById('msg').textContent=hex}};
+  pal.appendChild(d);
+ }
+ document.getElementById('msg').textContent='Paleta gerada! Clique em uma cor para copiar.';
+}
+generate();
+</script></body></html>
